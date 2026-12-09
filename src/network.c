@@ -1446,6 +1446,14 @@ void cleanup_servers(void)
          *up = serv->next;
          if (serv->domain)
 	   free(serv->domain);
+#ifdef HAVE_REGEX
+	 if (serv->regex)
+	   pcre2_code_free(serv->regex);
+	 if (serv->nregex)
+	   pcre2_code_free(serv->nregex);
+	 if (serv->match_data)
+	   pcre2_match_data_free(serv->match_data);
+#endif
 	 free(serv);
        }
       else 

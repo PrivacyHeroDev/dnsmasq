@@ -9,6 +9,12 @@ shift
 
 in=`cat`
 
+no_opt="NO_${search#HAVE_}"
+if [ "$no_opt" != "NO_$search" ] && (grep "^\#[[:space:]]*define[[:space:]]*$no_opt" config.h >/dev/null 2>&1 || \
+    echo $in | grep $no_opt >/dev/null 2>&1); then
+    exit 0
+fi
+
 if grep "^\#[[:space:]]*define[[:space:]]*$search" config.h >/dev/null 2>&1 || \
     echo $in | grep $search >/dev/null 2>&1; then
 # Nasty, nasty, in --copy, arg 2 (if non-empty) is another config to search for, used with NO_GMP

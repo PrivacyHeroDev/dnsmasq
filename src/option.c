@@ -1734,6 +1734,16 @@ static void server_list_free(struct server *list) {
   while (list) {
     struct server *tmp = list;
     list = list->next;
+    if (tmp->domain)
+      free(tmp->domain);
+#ifdef HAVE_REGEX
+    if (tmp->regex)
+      pcre2_code_free(tmp->regex);
+    if (tmp->nregex)
+      pcre2_code_free(tmp->nregex);
+    if (tmp->match_data)
+      pcre2_match_data_free(tmp->match_data);
+#endif
     free(tmp);
   }
 }
@@ -2618,12 +2628,12 @@ static int one_opt(int option, char *arg, char *errstr, char *gen_err,
               my_syslog(LOG_INFO,
                         _("Failed to compile regex pattern %s, error: %s"),
                         regex, (char *)error_buffer);
+            } else {
+              serv->flags |= SERV_IS_REGEX;
+              // Create a match data block for this pattern, replacing pcre_study.
+              serv->match_data =
+                  pcre2_match_data_create_from_pattern(serv->regex, NULL);
             }
-
-            serv->flags |= SERV_IS_REGEX;
-            // Create a match data block for this pattern, replacing pcre_study.
-            serv->match_data =
-                pcre2_match_data_create_from_pattern(serv->regex, NULL);
           } else if (nregex) {
             int errorcode;
             PCRE2_SIZE erroffset;
@@ -2642,12 +2652,12 @@ static int one_opt(int option, char *arg, char *errstr, char *gen_err,
                   LOG_INFO,
                   _("Failed to compile negative regex pattern %s, error: %s"),
                   nregex, (char *)error_buffer);
+            } else {
+              serv->flags |= SERV_IS_REGEX;
+              // Create a match data block for this pattern.
+              serv->match_data =
+                  pcre2_match_data_create_from_pattern(serv->nregex, NULL);
             }
-
-            serv->flags |= SERV_IS_REGEX;
-            // Create a match data block for this pattern.
-            serv->match_data =
-                pcre2_match_data_create_from_pattern(serv->nregex, NULL);
           }
 #else
           ret_err("Using a regex while server was configured without regex "
@@ -2802,12 +2812,12 @@ static int one_opt(int option, char *arg, char *errstr, char *gen_err,
             my_syslog(LOG_INFO,
                       _("Failed to compile regex pattern %s, error: %s"), regex,
                       (char *)error_buffer);
+          } else {
+            // Create a match data block for this pattern, replacing pcre_study.
+            ipsets->match_data =
+                pcre2_match_data_create_from_pattern(ipsets->regex, NULL);
+            ipsets->domain_type = IPSET_IS_REGEX;
           }
-
-          // Create a match data block for this pattern, replacing pcre_study.
-          ipsets->match_data =
-              pcre2_match_data_create_from_pattern(ipsets->regex, NULL);
-          ipsets->domain_type = IPSET_IS_REGEX;
 #endif
 #else
           ret_err("Using a regex while server was configured without regex "

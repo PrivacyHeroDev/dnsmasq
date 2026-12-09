@@ -666,7 +666,7 @@ static size_t process_reply(struct dns_header *header, time_t now,
     for (ipset_pos = daemon->ipsets; ipset_pos; ipset_pos = ipset_pos->next) {
 #ifdef HAVE_REGEX
 #ifdef HAVE_REGEX_IPSET
-      if (ipset_pos->domain_type & IPSET_IS_REGEX) {
+      if ((ipset_pos->domain_type & IPSET_IS_REGEX) && ipset_pos->regex) {
         // Execute the match using the pre-compiled pattern and match_data
         // block.
         int rc = pcre2_match(
